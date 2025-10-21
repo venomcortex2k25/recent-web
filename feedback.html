@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VENOM CORTEX | Feedback Wall</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #2b2b2b, #bdbdbd);
+      overflow-x: hidden;
+    }
+    .note {
+      transition: transform .3s ease, box-shadow .3s ease;
+    }
+    .note:hover {
+      transform: translateY(-6px) scale(1.05);
+      box-shadow: 0 0 30px rgba(231, 0, 112, 0.6);
+    }
+    .glow {
+      text-shadow: 0 0 20px rgba(255, 20, 147, 0.9);
+    }
+    .fade-in {
+      animation: fadeIn 0.6s ease-in-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px);}
+      to { opacity: 1; transform: translateY(0);}
+    }
+  </style>
+</head>
+<body class="text-white min-h-screen flex flex-col items-center py-10">
+
+  <h1 class="text-4xl md:text-5xl font-extrabold mb-8 text-pink-400 glow text-center">
+    VENOM CORTEX 2K25 
+  </h1>
+  
+
+  <!-- Feedback Form -->
+  <div class="bg-gradient-to-br from-purple-800 via-pink-900 to-red-700 rounded-3xl shadow-2xl p-6 w-full max-w-md mb-10 backdrop-blur-sm">
+    <h2 class="text-2xl font-semibold mb-4 text-center text-white">Feedback Wall</h2>
+    <input id="name" type="text" placeholder="Your Name"
+      class="w-full mb-3 p-3 rounded-xl bg-purple-900/80 text-white border border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400 transition">
+    <input id="college" type="text" placeholder="Your College"
+      class="w-full mb-3 p-3 rounded-xl bg-purple-900/80 text-white border border-pink-500 focus:outline-none focus:ring-2 focus:ring-pink-400 transition">
+    <textarea id="feedback" placeholder="Your Feedback..."
+      class="w-full mb-3 p-3 rounded-xl bg-purple-900/80 text-white border border-pink-500 h-28 focus:outline-none focus:ring-2 focus:ring-pink-400 transition"></textarea>
+    <button onclick="submitFeedback()"
+      class="w-full bg-pink-500 hover:bg-pink-600 py-3 rounded-xl font-bold transition text-white">Submit</button>
+  </div>
+
+  <div id="count" class="mb-5 text-lg font-semibold text-pink-100"></div>
+
+  <!-- Feedback Cards -->
+  <div id="feedbackContainer" class="flex flex-wrap justify-center gap-6 max-w-6xl px-4"></div>
+
+  <!-- Terminal Button -->
+  <button onclick="openTerminalPrompt()"
+    class="fixed bottom-5 right-5 bg-pink-500 hover:bg-pink-600 px-5 py-3 rounded-full shadow-xl transition font-semibold">Terminal</button>
+
+  <!-- Terminal Modal -->
+  <div id="terminal" class="hidden fixed inset-0 bg-black/90 flex flex-col items-center justify-center z-50 text-white p-4">
+    <h2 class="text-3xl md:text-4xl mb-4 text-pink-400 font-extrabold glow text-center">ADMIN TERMINAL</h2>
+    <div id="adminPanel" class="max-h-[70vh] overflow-y-auto w-full max-w-3xl bg-gradient-to-br from-gray-900 via-purple-900 to-pink-900 p-6 rounded-2xl border border-pink-500"></div>
+    <button onclick="closeTerminal()" class="mt-5 bg-pink-500 hover:bg-pink-600 px-6 py-3 rounded-xl transition font-semibold">Close</button>
+  </div>
+
+  <script>
+    let feedbackData = JSON.parse(localStorage.getItem("feedbackData")) || [];
+
+    function escapeHTML(str) {
+      const div = document.createElement('div');
+      div.innerText = str;
+      return div.innerHTML;
+    }
+
+    function submitFeedback() {
+      const name = document.getElementById("name").value.trim();
+      const college = document.getElementById("college").value.trim();
+      const text = document.getElementById("feedback").value.trim();
+      if (!name || !college || !text) return alert("Please fill all fields.");
+
+      const existing = feedbackData.find(f => f.name === name && f.college === college);
+      if (existing) {
+        existing.messages.push({ text, date: new Date().toLocaleString() });
+      } else {
+        feedbackData.push({
+          name, college, pinned: false,
+          messages: [{ text, date: new Date().toLocaleString() }]
+        });
+      }
+
+      localStorage.setItem("feedbackData", JSON.stringify(feedbackData));
+      document.getElementById("feedback").value = "";
+      renderFeedback();
+    }
+
+    function renderFeedback() {
+      const container = document.getElementById("feedbackContainer");
+      const count = document.getElementById("count");
+      container.innerHTML = "";
+      let total = 0;
+
+      feedbackData.sort((a, b) => b.pinned - a.pinned);
+
+      feedbackData.forEach((fb) => {
+        const card = document.createElement("div");
+        card.className = "note fade-in bg-gradient-to-br from-pink-800 via-purple-900 to-red-800 rounded-2xl p-5 shadow-xl w-72 md:w-80 relative flex flex-col";
+        const pinIcon = fb.pinned ? "📌 " : "";
+        card.innerHTML = `
+          <h3 class="text-lg md:text-xl font-bold mb-1 text-white">${pinIcon}${escapeHTML(fb.name)}</h3>
+          <p class="text-sm text-pink-200 mb-3">${escapeHTML(fb.college)}</p>
+          <div class="space-y-2 max-h-48 overflow-y-auto">
+            ${fb.messages.map(m => `<p class='bg-black/50 p-2 rounded text-sm border border-pink-400/50'>${escapeHTML(m.text)}</p>`).join("")}
+          </div>`;
+        container.appendChild(card);
+        total += fb.messages.length;
+      });
+
+      count.innerHTML = `Total Feedbacks: <span class="text-pink-300 font-bold">${total}</span>`;
+    }
+
+    // --- Terminal ---
+    function openTerminalPrompt() {
+      const code = prompt("Enter Terminal Access Code:");
+      if (code === "2025") {
+        document.getElementById("terminal").classList.remove("hidden");
+        renderAdminPanel();
+      } else {
+        alert("Incorrect Code");
+      }
+    }
+    function closeTerminal() {
+      document.getElementById("terminal").classList.add("hidden");
+    }
+
+    function renderAdminPanel() {
+      const panel = document.getElementById("adminPanel");
+      panel.innerHTML = "";
+      feedbackData.forEach((fb, i) => {
+        const div = document.createElement("div");
+        div.className = "border border-pink-500 rounded-2xl p-4 mb-4 bg-gradient-to-br from-purple-900 via-pink-900 to-red-900";
+        div.innerHTML = `
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="text-lg font-bold text-white">${escapeHTML(fb.name)} - ${escapeHTML(fb.college)}</h3>
+            <div>
+              <button onclick="pinFeedback(${i})"
+                class="bg-pink-500 hover:bg-pink-600 px-2 py-1 rounded text-sm text-white">${fb.pinned ? "Unpin" : "Pin"}</button>
+              <button onclick="deleteFeedback(${i})"
+                class="bg-gray-700 hover:bg-gray-800 px-2 py-1 rounded text-sm ml-1 text-white">Delete</button>
+            </div>
+          </div>
+          ${fb.messages.map((m, j) => `
+            <div class="mb-2">
+              <textarea id="edit-${i}-${j}" class="w-full bg-gray-800 p-2 rounded text-sm mb-1 text-white">${escapeHTML(m.text)}</textarea>
+              <button onclick="updateMessage(${i},${j})"
+                class="bg-pink-500 hover:bg-pink-600 px-2 py-1 rounded text-xs text-white">Update</button>
+            </div>
+          `).join("")}`;
+        panel.appendChild(div);
+      });
+    }
+
+    function updateMessage(i, j) {
+      const val = document.getElementById(`edit-${i}-${j}`).value.trim();
+      if (!val) return alert("Cannot be empty");
+      feedbackData[i].messages[j].text = val;
+      saveAndRefresh();
+    }
+
+    function deleteFeedback(i) {
+      if (confirm("Delete this feedback group?")) {
+        feedbackData.splice(i, 1);
+        saveAndRefresh();
+      }
+    }
+
+    function pinFeedback(i) {
+      feedbackData[i].pinned = !feedbackData[i].pinned;
+      saveAndRefresh();
+    }
+
+    function saveAndRefresh() {
+      localStorage.setItem("feedbackData", JSON.stringify(feedbackData));
+      renderFeedback();
+      renderAdminPanel();
+    }
+
+    renderFeedback();
+  </script>
+</body>
+</html>

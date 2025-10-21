@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gallery Wall | VENOM CORTEX 2K25</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Hover animation */
+    .stack-card {
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .stack-card:hover {
+      transform: translateY(-6px) rotate(-1deg);
+      box-shadow: 0 6px 20px rgba(255, 0, 0, 0.4);
+    }
+
+    /* Portrait style (vertical rectangle) */
+    .portrait img {
+      width: auto;
+      height: 280px;
+      max-width: 220px;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+
+    /* Landscape style (horizontal rectangle) */
+    .landscape img {
+      width: 100%;
+      height: 180px;
+      object-fit: contain;
+    }
+
+    /* Grid layout */
+    #galleryContainer {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      justify-items: center;
+    }
+
+    /* Prevent square cropping */
+    img {
+      border-radius: 10px;
+      background-color: #1f1f1f;
+    }
+  </style>
+</head>
+<body class="bg-black text-white min-h-screen flex flex-col items-center justify-center p-6">
+
+  <h1 class="text-3xl md:text-4xl font-bold text-red-500 mb-6">🖼️ VENOM Gallery Wall</h1>
+
+  <!-- Upload Input -->
+  <div class="mb-6">
+    <input id="imageInput" type="file" accept="image/*"
+      class="block w-full text-sm text-gray-300 file:mr-4 file:py-2 file:px-4
+      file:rounded-full file:border-0 file:text-sm file:font-semibold
+      file:bg-red-600 file:text-white hover:file:bg-red-700 cursor-pointer" />
+  </div>
+
+  <!-- Gallery Container -->
+  <div id="galleryContainer" class="w-full max-w-6xl"></div>
+
+  <script>
+    const imageInput = document.getElementById('imageInput');
+    const galleryContainer = document.getElementById('galleryContainer');
+
+    // Load stored images on page load
+    window.onload = function () {
+      const storedImages = JSON.parse(localStorage.getItem('galleryImages')) || [];
+      storedImages.forEach((imgData, index) => addImageToGallery(imgData, index));
+    };
+
+    // Handle new uploads
+    imageInput.addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (event) {
+        const imgData = event.target.result;
+
+        const storedImages = JSON.parse(localStorage.getItem('galleryImages')) || [];
+        storedImages.push(imgData);
+        localStorage.setItem('galleryImages', JSON.stringify(storedImages));
+
+        addImageToGallery(imgData, storedImages.length - 1);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Add Image to Gallery
+    function addImageToGallery(imgData, index) {
+      const img = new Image();
+      img.src = imgData;
+
+      img.onload = function () {
+        const isPortrait = img.height > img.width;
+
+        const card = document.createElement('div');
+        card.className = `stack-card relative rounded-xl overflow-hidden shadow-lg bg-gray-900 border border-gray-700 p-2 flex justify-center items-center ${isPortrait ? 'portrait' : 'landscape'}`;
+
+        const displayImg = document.createElement('img');
+        displayImg.src = imgData;
+
+        const delBtn = document.createElement('button');
+        delBtn.textContent = '✖';
+        delBtn.className =
+          'absolute top-2 right-2 bg-red-600 text-white rounded-full w-7 h-7 flex items-center justify-center text-sm hover:bg-red-800';
+        delBtn.onclick = () => removeImage(index);
+
+        card.appendChild(displayImg);
+        card.appendChild(delBtn);
+        galleryContainer.appendChild(card);
+      };
+    }
+
+    // Delete image
+    function removeImage(index) {
+      let storedImages = JSON.parse(localStorage.getItem('galleryImages')) || [];
+      storedImages.splice(index, 1);
+      localStorage.setItem('galleryImages', JSON.stringify(storedImages));
+      location.reload();
+    }
+  </script>
+</body>
+</html>
